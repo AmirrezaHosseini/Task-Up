@@ -1,6 +1,34 @@
-# Click Up | مدیریت تسک و اسپرینت
+# Click Up | Tasks and sprints
 
-یک پروژهٔ مستقل فارسی برای مدیریت کار تیمی با برد کانبان، واگذاری کار، یادداشت، بک‌لاگ، اسپرینت و مستندات نسخه‌دار. این پروژه وابستگی رسمی به ClickUp ندارد.
+An independent task manager built with Nuxt, Django REST Framework and PostgreSQL. Plan sprints, assign work, move cards, leave comments and link tasks to versioned documents. This project is unaffiliated with ClickUp.
+
+English is the default. Choose **EN / فارسی** on the sign-in screen or in the top bar to switch languages. Use the moon or sun icon to change themes. Both settings are saved in your browser. Persian uses a right-to-left layout and the Persian calendar. Switching languages preserves your own content.
+
+![English board in dark mode with sample data](docs/board-dark.png)
+
+## Quick start on Windows x64
+
+Install Python 3.13 and Node.js 22.18+ or 24 LTS. From the repository root in PowerShell, run the following commands.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r apps/api/requirements.txt
+Push-Location infra
+npm.cmd ci
+Pop-Location
+Push-Location apps/web
+npm.cmd ci
+Pop-Location
+.\start.ps1 -Build
+~~~
+
+Open [the local app](http://127.0.0.1:8000/) and sign in as `sara@example.test` or `reza@example.test`. The first run creates a random demo password in `.local/DEMO_PASSWORD`. Keep the entire `.local` folder private. For subsequent runs use `.\start.ps1`. Rebuild after frontend changes. Existing workspaces keep their original data.
+
+This is a local development setup. Do not expose the demo accounts or development server to the internet. Run `.\.venv\Scripts\python.exe apps/api/manage.py test team.tests team.browser` after building to exercise the API and Chrome workflows on a separate test database.
+
+## راهنمای فارسی
+
+زبان پیش‌فرض انگلیسی است. در صفحهٔ ورود یا نوار بالای برنامه می‌توانید فارسی و حالت تیره را انتخاب کنید. تنظیمات در مرورگر ذخیره می‌شوند. تغییر زبان، محتوای تسک‌ها یا اسناد شما را تغییر نمی‌دهد.
 
 این مخزن شامل رابط فارسی راست‌به‌چپ Nuxt، سرویس Django REST Framework و طرح PostgreSQL است. نسخهٔ ایستای Nuxt و API از یک دامنه روی 127.0.0.1 سرو می‌شوند. [نیازمندی‌ها](docs/01-product.fa.md)، [طرح معماری](docs/02-architecture.fa.md) و [نقشهٔ راه](docs/03-roadmap.fa.md) تصمیم‌های مرحلهٔ طراحی را ثبت می‌کنند.
 

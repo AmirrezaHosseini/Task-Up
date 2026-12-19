@@ -1,3 +1,4 @@
+import { tr, locale, serverError } from './preferences'
 import { computed, reactive, ref } from 'vue'
 
 export type Person = {id:number,name:string,role:string}
@@ -13,7 +14,7 @@ export type Report = {number:number,title:string,points:number|null,stage__done:
 export type Doc = {id:number,title:string,version:number,parent_id:number|null,archived:boolean}
 export type Project = {id:number,code:string,name:string,workspace:string,workspace_id:number,owner:boolean}
 type Board = {role:string,revision:number,stages:Stage[],members:Person[],sprints:Sprint[],tasks:Task[],documents:Doc[]}
-type Notice = {id:number,entry__task_id:number,entry__task__project_id:number,entry__task__title:string,entry__text:string,entry__user__first_name:string}
+type Notice = {id:number,entry__task_id:number,entry__task__project_id:number,entry__task__title:string,entry__text:string,entry__comment:boolean,entry__user__first_name:string}
 type Account = {user:{id:number,name:string,email:string}|null,projects:Project[],notices:Notice[]}
 export const account=ref<Account>({user:null,projects:[],notices:[]})
 export const project=ref<Project>()
@@ -25,11 +26,11 @@ export const currentSprint=computed(()=>board.value?.sprints.find(s=>s.state==='
 export const activeTasks=computed(()=>board.value?.tasks.filter(t=>!t.archived)||[])
 export const selected=ref<number|null>(null), draft=ref<Partial<Task>>({}), docId=ref<number>()
 export const dirtyDoc=ref(false)
-export const priorities:Record<string,string>={urgent:'فوری',high:'بالا',normal:'عادی',low:'پایین'}
-export const kinds:Record<string,string>={task:'تسک',bug:'باگ',story:'داستان کاربر'}
-export const roles:Record<string,string>={owner:'مالک',admin:'مدیر',member:'عضو',viewer:'مشاهده‌گر'}
-export const num=(n:number)=>n.toLocaleString('fa-IR')
-export const date=(s?:string|null,full=false)=>s?new Date(s).toLocaleDateString('fa-IR',{day:'numeric',month:'short',year:full?'numeric':undefined,timeZone:'Asia/Tehran'}):''
+export const priorities=computed<Record<string,string>>(()=>({urgent:tr('Urgent'),high:tr('High'),normal:tr('Normal'),low:tr('Low')}))
+export const kinds=computed<Record<string,string>>(()=>({task:tr('Task'),bug:tr('Bug'),story:tr('User story')}))
+export const roles=computed<Record<string,string>>(()=>({owner:tr('Owner'),admin:tr('Admin'),member:tr('Member'),viewer:tr('Viewer')}))
+export const num=(n:number)=>n.toLocaleString(locale.value)
+export const date=(s?:string|null,full=false)=>s?new Date(s).toLocaleDateString(locale.value,{day:'numeric',month:'short',year:full?'numeric':undefined,timeZone:'Asia/Tehran'}):''
 export const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tehran'}).format(new Date())
 export const normalize=(s:string)=>s.toLowerCase().replaceAll('ي','ی').replaceAll('ك','ک').replaceAll('‌',' ').trim()
 export const person=(id:number)=>board.value?.members.find(p=>p.id===id)
@@ -55,13 +56,13 @@ export function toast(text:string,bad=false){
 export async function api<T=any>(path:string,method='GET',data?:unknown):Promise<T>{
   const csrf=document.cookie.split('; ').find(s=>s.startsWith('cu_csrf='))?.split('=')[1]||''
   const res=await fetch('/api/v1/'+path,{method,headers:{'X-CSRFToken':csrf,'Content-Type':'application/json'},
-    body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'}).catch(()=>{throw Error('ارتباط با سرور برقرار نشد.')})
+    body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'}).catch(()=>{throw Error(tr('Could not connect to the server.'))})
   const obj=await res.json().catch(()=>({}))
   if(!res.ok){
     let text=Object.values(obj).flat().join(' ')
-    if(res.status===404)text='این مورد پیدا نشد یا دسترسی ندارید.'
-    if(res.status===403)text='دسترسی ندارید یا نشست شما پایان یافته است.'
-    throw Error(text||'درخواست انجام نشد. دوباره تلاش کنید.')
+    if(res.status===404)text=tr('Item not found or unavailable to your account.')
+    if(res.status===403)text=tr('Access denied or session expired.')
+    throw Error(serverError(text)||tr('Request failed. Please try again.'))
   }
   return obj
 }
@@ -80,7 +81,7 @@ export async function refresh(){
     if(session.user&&session.projects.length)await switchProject(session.projects[0]!)
   }
 }
-export function guard(){if(dirtyDoc.value){toast('ابتدا پیش‌نویس سند را ذخیره یا کنار بگذارید.',true);return false}return true}
+export function guard(){if(dirtyDoc.value){toast(tr('Save or discard your draft first.'),true);return false}return true}
 export function navigate(tab:string){
   if(!guard())return
   view.value=tab;panel.value='';selected.value=null

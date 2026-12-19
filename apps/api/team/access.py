@@ -44,7 +44,7 @@ def session(request):
                       "workspace_id": p.workspace_id, "owner": p.workspace.owner_id == u.id} for p in projects],
         "notices": list(u.notices.filter(entry__task__project__members__user=u, read=False)
                         .order_by("-id").values("id", "entry__task_id", "entry__task__title", "entry__task__project_id",
-                                               "entry__user__first_name", "entry__text")[:50])
+                                               "entry__user__first_name", "entry__text", "entry__comment")[:50])
     })
 
 
