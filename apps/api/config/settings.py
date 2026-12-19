@@ -48,6 +48,9 @@ TIME_ZONE = "Asia/Tehran"
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = os.getenv("HTTPS_ONLY") == "1"
+if os.getenv("TRUST_HTTPS_PROXY") == "1":
+    # Compose exposes only Caddy, which overwrites this header on every request.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_NAME = "cu_session"
 CSRF_COOKIE_NAME = "cu_csrf"
 REST_FRAMEWORK = {

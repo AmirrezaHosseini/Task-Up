@@ -1,0 +1,16 @@
+# Only send application sources and build inputs to Docker.
+**
+!apps/api/manage.py
+!apps/api/requirements.txt
+!apps/api/config/*.py
+!apps/api/team/**/*.py
+!apps/web/package.json
+!apps/web/package-lock.json
+!apps/web/nuxt.config.ts
+!apps/web/tsconfig.json
+!apps/web/app/**
+!apps/web/public/**
+!infra/Caddyfile
+**/.env*
+**/__pycache__/
+**/node_modules/

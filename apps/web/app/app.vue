@@ -4,7 +4,7 @@ import { Search, Plus, PanelRight, FolderKanban, Users, Inbox, FolderPlus, Colum
 import { account, board, project, ready, api, isOffline, admin, editable, panel, selected, filters, navigate, switchProject, openTask, openDoc, task, message, error, poll, view, toast, closePanel, refresh, guard, num, date } from './lib/store'
 const tabs=computed(()=>[['board',tr('Board'),Columns3],['list',tr('List'),List],['backlog',tr('Backlog'),ListTree],['sprints',tr('Sprints'),IterationCw],['docs',tr('Docs'),FileText]] as const)
 useHead(()=>({
-  title:tr('Click Up')+' | '+tr('Workspace'),
+  title:tr('Task Up')+' | '+tr('Workspace'),
   htmlAttrs:{lang:language.value,dir:language.value==='fa'?'rtl':'ltr','data-theme':dark.value?'dark':'light'}
 }))
 const side=ref(true), search=ref<HTMLInputElement>(), busy=ref(false)
@@ -75,7 +75,7 @@ onUnmounted(()=>{clearInterval(interval);window.removeEventListener('keydown',sh
   <section v-else-if="!account.user||invite" class="login-page">
     <Preferences/>
     <form class="login-box" @submit.prevent="enter">
-      <div class="brand"><img src="/favicon.svg" alt="" width="34">{{tr('Click Up')}}</div>
+      <div class="brand"><img src="/favicon.svg" alt="" width="34">{{tr('Task Up')}}</div>
       <h1>{{invite?tr('Project invitation'):tr('Sign in to your workspace')}}</h1>
       <p class="muted">{{account.user?tr('Accept invitation as')+' '+account.user.name:tr('Sign in to access your team’s projects.')}}</p>
       <template v-if="!account.user">
@@ -92,7 +92,7 @@ onUnmounted(()=>{clearInterval(interval);window.removeEventListener('keydown',sh
   </section>
   <div v-else class="shell">
     <header class="top">
-      <div class="flex items-center gap-3"><button :aria-label="tr('Toggle sidebar')" @click="side=!side"><PanelRight/></button><div class="brand"><img src="/favicon.svg" width="25" alt="">{{tr('Click Up')}}</div></div>
+      <div class="flex items-center gap-3"><button :aria-label="tr('Toggle sidebar')" @click="side=!side"><PanelRight/></button><div class="brand"><img src="/favicon.svg" width="25" alt="">{{tr('Task Up')}}</div></div>
       <label class="search"><Search/><input ref="search" v-model="filters.q" type="search" :placeholder="tr('Search project tasks')" @input="!['list','board','mine'].includes(view) && go('board')"><kbd>Ctrl K</kbd></label>
       <div class="flex items-center gap-3"><WifiOff v-if="isOffline" :aria-label="tr('Offline')"/><span class="today">{{date(new Date().toISOString(),true)}}</span><Preferences/><button :aria-label="tr('Sign out')" :title="tr('Sign out')" @click="exit"><LogOut/></button></div>
     </header>

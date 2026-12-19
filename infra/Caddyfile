@@ -1,0 +1,14 @@
+{$TASKUP_DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		root * /srv/taskup
+		file_server
+	}
+}
