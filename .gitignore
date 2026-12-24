@@ -20,3 +20,11 @@ test-results/
 playwright-report/
 *.log
 *.tsbuildinfo
+
+# Local Word locks and unrelated BetonBazar exports
+~$*.docx
+/BetonBazar*.docx
+/BetonBazar*.pdf
+/proof.png
+/proof0.png
+/proof1.png
