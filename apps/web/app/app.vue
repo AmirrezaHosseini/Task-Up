@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Send } from 'lucide-vue-next'
 import { tr, language, dark, activity } from './lib/preferences'
 import { Search, Plus, PanelRight, FolderKanban, Users, Inbox, FolderPlus, Columns3, List, LogOut, UserRoundCheck, ChevronLeft, FileText, ListTree, IterationCw, Archive, X, LayoutGrid, ArrowLeft, ChevronDown, Check, WifiOff } from 'lucide-vue-next'
 import { account, board, project, ready, api, isOffline, admin, editable, panel, selected, filters, navigate, switchProject, openTask, openDoc, task, message, error, poll, view, toast, closePanel, refresh, guard, num, date } from './lib/store'
@@ -12,7 +13,7 @@ const q=new URLSearchParams(location.search)
 const invite=ref(new URLSearchParams(location.hash.slice(1)).get('invite'))
 const login=reactive({email:'sara@example.test',password:'',name:''})
 const register=ref(!!invite.value)
-if(invite.value)login.email=''
+if(invite.value || q.has('telegram') || !['localhost','127.0.0.1'].includes(location.hostname))login.email=''
 async function boot(){
   await refresh()
   if(account.value.user && !invite.value){
@@ -23,6 +24,7 @@ async function boot(){
       if(t)openTask(t)
       else if(q.has('doc'))openDoc(Number(q.get('doc')))
     }else panel.value='project'
+    if(q.has('telegram') && account.value.telegram)panel.value='telegram'
   }
 }
 async function enter(){
@@ -30,15 +32,15 @@ async function enter(){
   try{
     await api('login','POST',{...login,name:register.value?login.name:'',token:invite.value})
     login.password='';invite.value=null
-    history.replaceState(null,'','/')
-    q.delete('task');q.delete('p');q.delete('doc')
+    history.replaceState(null,'',location.pathname)
+    if(!q.has('p')){q.delete('task');q.delete('doc')}
     await boot()
   }catch(e:any){toast(e.message,true)}
   finally{busy.value=false}
 }
 async function exit(){
   if(!guard())return
-  await api('logout','POST');location.replace('/')
+  await api('logout','POST');location.replace(location.pathname)
 }
 async function read(id?:number){
   const n=account.value.notices.find(n=>n.id===id)
@@ -80,7 +82,7 @@ onUnmounted(()=>{clearInterval(interval);window.removeEventListener('keydown',sh
       <p class="muted">{{account.user?tr('Accept invitation as')+' '+account.user.name:tr('Sign in to access your team’s projects.')}}</p>
       <template v-if="!account.user">
         <label v-if="register">{{tr('Display name')}}<input v-model="login.name" required maxlength="50"></label>
-        <label>{{tr('Email')}}<input v-model="login.email" type="email" dir="ltr" autocomplete="username" required></label>
+        <label>{{register?tr('Email'):tr('Username or email')}}<input v-model="login.email" :type="register?'email':'text'" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150" required></label>
         <label>{{tr('Password')}}<input v-model="login.password" type="password" dir="ltr" required :autocomplete="register?'new-password':'current-password'" :minlength="register?10:1"></label>
       </template>
       <button class="primary" :disabled="busy">{{invite?tr('Accept invitation'):tr('Sign in')}}<ArrowLeft/></button>
@@ -107,6 +109,7 @@ onUnmounted(()=>{clearInterval(interval);window.removeEventListener('keydown',sh
         <button v-for="p in account.projects" :key="p.id" :class="{active:p.id===project?.id&&!['mine','docs','archive'].includes(view)}" @click="switchProject(p);go('board')"><FolderKanban/>{{p.name}}<small v-if="p.workspace_id!==project?.workspace_id">{{p.workspace}}</small></button>
         <button class="muted" @click="pop('project')"><FolderPlus/>{{tr('New project')}}</button>
         <div class="grow"/>
+        <button v-if="account.telegram" @click="pop('telegram')"><Send/>Telegram</button>
         <button v-if="board" @click="pop('members')"><Users/>{{tr('Project members')}}</button>
         <button v-if="board" :class="{active:view==='archive'}" @click="go('archive')"><Archive/>{{tr('Archive')}}</button>
         <div class="profile"><span class="avatar av1">{{account.user.name[0]}}</span><div>{{account.user.name}}<small dir="ltr">{{account.user.email}}</small></div></div>
@@ -138,6 +141,7 @@ onUnmounted(()=>{clearInterval(interval);window.removeEventListener('keydown',sh
           <button v-else class="link" @click="read()"><Check/>{{tr('Mark all as read')}}</button>
           <button v-for="n in account.notices" :key="n.id" class="row" @click="read(n.id)"><b>{{n.entry__task__title}}</b> {{n.entry__user__first_name}} · {{n.entry__comment?n.entry__text:activity(n.entry__text)}}</button>
         </template>
+        <TelegramPanel v-else-if="panel==='telegram'"/>
         <TeamPanel v-else/>
       </section>
     </div>

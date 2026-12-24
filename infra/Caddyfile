@@ -9,6 +9,8 @@
 
 	handle {
 		root * /srv/taskup
+		rewrite /tasks /index.html
+		rewrite /tasks/ /index.html
 		file_server
 	}
 }

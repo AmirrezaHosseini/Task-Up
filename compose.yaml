@@ -28,7 +28,10 @@ services:
       context: .
       target: api
     restart: unless-stopped
-    environment:
+    environment: &django
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      TELEGRAM_BOT_ID: ${TELEGRAM_BOT_ID:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
       ALLOWED_HOSTS: ${TASKUP_DOMAIN:?Set TASKUP_DOMAIN in .env}
       HTTPS_ONLY: "1"
@@ -55,6 +58,22 @@ services:
       timeout: 6s
       start_period: 30s
       retries: 6
+    networks: [database, frontend]
+
+  telegram:
+    profiles: [telegram]
+    build:
+      context: .
+      target: api
+    command: ["python", "manage.py", "telegram_bot"]
+    environment:
+      <<: *django
+      TASKUP_DOMAIN: ${TASKUP_DOMAIN:?Set TASKUP_DOMAIN in .env}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
     networks: [database, frontend]
 
   web:

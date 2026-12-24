@@ -4,7 +4,7 @@ An independent task manager built with Nuxt, Django REST Framework and PostgreSQ
 
 English is the default. Choose **EN / فارسی** on the sign-in screen or in the top bar to switch languages. Use the moon or sun icon to change themes. Both settings are saved in your browser. Persian uses a right-to-left layout and the Persian calendar. Switching languages preserves your own content.
 
-[Deploy on Linux with Docker Compose](#server) · [اجرای روی سرور](#server) · [راه‌اندازی محلی در ویندوز](#setup)
+[Deploy on Linux with Docker Compose](#server) · [بات و Mini App تلگرام](#telegram) · [راه‌اندازی محلی در ویندوز](#setup)
 
 ![English board in dark mode with sample data](docs/board-dark.png)
 
@@ -85,6 +85,62 @@ docker compose exec -T db pg_dump -U postgres -d taskup -Fc > "taskup-$(date +%Y
 ~~~
 
 برای به‌روزرسانی، نسخهٔ جدید کد را با حفظ `.env` در همان مسیر قرار دهید و دوباره `docker compose up -d --build --wait` را اجرا کنید. برای توقف از `docker compose down` استفاده کنید. داده‌های PostgreSQL و گواهی‌ها در volume باقی می‌مانند. **گزینهٔ `-v` این داده‌ها را حذف می‌کند.**
+
+<a id="telegram"></a>
+
+## بات و Mini App تلگرام
+
+بات اختیاری است. ابتدا [نسخهٔ سرور](#server) را با دامنه و HTTPS راه‌اندازی کنید. بات با همان پایگاه داده و قوانین دسترسی سایت کار می‌کند. منوی Task Up و دکمهٔ روی کارت‌ها، رابط کامل سایت را به‌عنوان Mini App باز می‌کنند. ورود داخل برنامه با ایمیل و رمز تسک آپ انجام می‌شود.
+
+### فعال‌سازی روی سرور
+
+1. در [BotFather](https://t.me/BotFather) با `/newbot` یک بات اختصاصی بسازید. این بات نباید webhook یا فرایند دریافت پیام دیگری داشته باشد. می‌توانید با `/setjoingroups` افزودن آن به گروه‌ها را هم غیرفعال کنید.
+2. در فایل خصوصی `.env` سرور، مقادیر زیر را با نام کاربری واقعی بات بدون @ و توکن دریافتی جایگزین کنید. توکن را در گیت، چت یا کد فرانت قرار ندهید. دسترسی خروجی سرور به `api.telegram.org` روی HTTPS لازم است.
+
+~~~dotenv
+COMPOSE_PROFILES=telegram
+TELEGRAM_BOT_USERNAME=YourTaskUpBot
+TELEGRAM_BOT_TOKEN=replace_with_botfather_token
+~~~
+
+3. از ریشهٔ پروژه اجرا کنید.
+
+~~~bash
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose logs --tail=50 telegram
+~~~
+
+سرویس `telegram` پس از اجرای مهاجرت‌های Django بالا می‌آید، نام بات را بررسی می‌کند و دستورها و دکمهٔ منو را ثبت می‌کند. تنها یک نمونه از آن اجرا کنید. دریافت پیام با [long polling](https://core.telegram.org/bots/api#getupdates) است و به پورت ورودی تازه‌ای احتیاج ندارد. [راهنمای رسمی Mini Apps](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button) روش اجرای برنامه از منوی چت را توضیح می‌دهد.
+
+### حالت اختیاری وب‌هوک
+
+اگر سرور فقط درخواست ورودی تلگرام را دریافت می‌کند، می‌توانید پاسخ را در همان درخواست برگردانید. در این حالت فرایند polling را متوقف کنید و `COMPOSE_PROFILES` را خالی بگذارید. در `.env` مقدار `TELEGRAM_BOT_ID` را برابر شناسهٔ عددی بات و `TELEGRAM_WEBHOOK_SECRET` را برابر خروجی مستقل `openssl rand -hex 32` بگذارید. سپس `docker compose up -d --build api web` را اجرا کنید. توکن بات برای دریافت وب‌هوک روی API لازم نیست.
+
+برای ثبت یک‌باره، روی دستگاهی با دسترسی به تلگرام و همین نسخهٔ کد، متغیرهای محیطی `TASKUP_DOMAIN`، `TELEGRAM_BOT_USERNAME`، `TELEGRAM_BOT_ID`، `TELEGRAM_WEBHOOK_SECRET` و `TELEGRAM_BOT_TOKEN` را در محیط امن فرایند تنظیم کنید و `python apps/api/manage.py telegram_bot --register-webhook` را اجرا کنید. فرمان نشانی `/api/v1/telegram/webhook` را با یک اتصال ثبت می‌کند. برای تغییر حالت، ابتدا وب‌هوک را در تلگرام حذف کنید.
+
+در این حالت هر درخواست فقط یک پاسخ دارد. اعلان خودکار، حذف خودکار پیام کد و تأیید جداگانهٔ کلیک روی دکمه‌ها به اتصال خروجی نیاز دارند. برای امکانات کامل از حالت polling استفاده کنید.
+
+### اتصال حساب و استفاده
+
+در گفت‌وگوی خصوصی بات `/start` بفرستید و **Connect** را بزنید. در صفحهٔ تسک آپ وارد شوید. از پنجرهٔ Telegram کد بگیرید و دستور `/link` تولیدشده را فقط برای همان بات بفرستید. همین پنجره در نوار کناری سایت هم هست. کد پنج دقیقه اعتبار دارد، یک‌بار مصرف است و با ساخت کد تازه باطل می‌شود. هیچ‌وقت رمز را در پیام تلگرام ننویسید.
+
+| فرمان | کاربرد |
+|---|---|
+| `/mine` | تسک‌های باز من در همهٔ پروژه‌ها |
+| `/today` | کارهای من با سررسید امروز یا عقب‌افتاده |
+| `/board` | انتخاب پروژه و ستون، مشاهدهٔ کارت‌ها و باز کردن برد کامل |
+| `/find پرداخت` | جست‌وجو در عنوان تسک‌ها، حداکثر هشت نتیجه |
+| `/new 3 طراحی فرم` | ساخت کار در پروژهٔ ۳ و اختصاص به خودتان |
+| `/note 42 آمادهٔ بررسی است` | ثبت کامنت روی تسک با شناسهٔ داخلی ۴۲ |
+| `/alerts` | روشن یا خاموش کردن خلاصهٔ تغییرات دیگران روی تسک‌های محول‌شده به شما |
+| `/help` و `/unlink` | راهنما و قطع اتصال بات |
+
+شناسه‌های نمونه را از راهنمای روی برد یا کارت بردارید. روی یک کارت بزنید تا وضعیت، اولویت و مسئولان را تغییر دهید. برای تکمیل، ستون دارای علامت ✅ را انتخاب کنید. اگر کارت هم‌زمان در سایت تغییر کرده باشد، ابتدا نسخهٔ تازه را ببینید. برای جابه‌جایی با کشیدن، اسپرینت‌ها و اسناد، **Open Task Up** را بزنید.
+
+سایت در حالت فعال هر ۱۰ ثانیه تغییرات را بررسی می‌کند. در چت، پیام‌های قدیمی تصویر لحظهٔ ارسال‌اند. دکمهٔ Refresh آخرین وضعیت را می‌گیرد. اعلان‌ها به‌صورت پیش‌فرض خاموش‌اند و پس از فعال‌سازی، در هر نوبت حداکثر شش کارت از ۳۰ رویداد آخر نمایش داده می‌شود. محتوای کارت‌ها و پیام‌ها به تلگرام فرستاده می‌شود و قطع اتصال، تاریخچهٔ قبلی چت را پاک نمی‌کند.
+
+برای لغو دسترسی از Telegram در نوار کناری سایت یا `/unlink` در بات استفاده کنید. خروج از Mini App و قطع اتصال بات مستقل هستند. تغییر رمز، دسترسی قبلی بات را باطل می‌کند. برای توقف کل بات، `docker compose stop telegram` را اجرا کنید، سه متغیر بالا را از `.env` حذف کنید و سرویس API را با `docker compose up -d api` به‌روز کنید.
 
 ## Quick start on Windows x64
 

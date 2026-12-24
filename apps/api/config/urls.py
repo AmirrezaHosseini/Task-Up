@@ -3,6 +3,7 @@ from django.urls import include, path, re_path
 from django.conf import settings
 from django.views.static import serve
 from team import access, views, documents
+from team.telegram_webhook import webhook
 
 project = [
     path("", views.board),
@@ -17,6 +18,8 @@ project = [
 ]
 api = [
     path("session", access.session),
+    path("telegram", access.telegram),
+    path("telegram/webhook", webhook),
     path("login", access.sign_in),
     path("logout", access.sign_out),
     path("notices", access.read_notices),
@@ -35,5 +38,7 @@ def home(request):
 urlpatterns = [
     path("api/v1/", include(api)),
     path("", home),
+    path("tasks", home),
+    path("tasks/", home),
     re_path(r"^(?P<path>_nuxt/.+|favicon.svg)$", serve, {"document_root": public}),
 ]

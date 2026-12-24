@@ -16,7 +16,8 @@ from rest_framework.decorators import api_view, permission_classes, throttle_cla
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
-from .models import Workspace, Project, Invite, Member, Task
+from django.conf import settings
+from .models import Workspace, Project, Invite, Member, Task, TelegramLink
 from .services import new_project, project_for, require, bump
 
 
@@ -39,6 +40,7 @@ def session(request):
         return Response({"user": None})
     projects = Project.objects.filter(members__user=u).select_related("workspace").order_by("pk")
     return Response({
+        "telegram": settings.TELEGRAM_USERNAME,
         "user": {"id": u.id, "name": u.first_name, "email": u.email},
         "projects": [{"id": p.id, "name": p.name, "code": p.code, "workspace": p.workspace.name,
                       "workspace_id": p.workspace_id, "owner": p.workspace.owner_id == u.id} for p in projects],
@@ -46,6 +48,27 @@ def session(request):
                         .order_by("-id").values("id", "entry__task_id", "entry__task__title", "entry__task__project_id",
                                                "entry__user__first_name", "entry__text", "entry__comment")[:50])
     })
+
+
+@api_view(["GET", "POST", "DELETE"])
+@transaction.atomic
+def telegram(request):
+    require(bool(settings.TELEGRAM_USERNAME))
+    user = User.objects.select_for_update().get(pk=request.user.pk)
+    links = TelegramLink.objects.select_for_update().filter(user=user)
+    link = links.first()
+    if link and (request.method == "DELETE" or link.session_hash != user.get_session_auth_hash()):
+        link.delete()
+        link = None
+    result = {"chat": link.chat_id if link else None}
+    if request.method == "POST" and not result["chat"]:
+        code = secrets.token_urlsafe(18)
+        TelegramLink.objects.update_or_create(user=user, defaults={
+            "code_hash": digest(code), "expires": timezone.now() + timedelta(minutes=5),
+            "session_hash": user.get_session_auth_hash(),
+        })
+        result["code"] = code
+    return Response(result, headers={"Cache-Control": "no-store"})
 
 
 @api_view(["POST"])

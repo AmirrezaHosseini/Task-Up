@@ -22,7 +22,7 @@ async function manage(action:string,id?:number,value?:string){
       return {...s,title:s.title===statusTitle(source.title)?source.title:s.title}
     })
     const result=await write('members',{action,id,role:value||'member',stages:columns})
-    if(result.token)url.value=location.origin+'/#invite='+result.token
+    if(result.token)url.value=location.origin+location.pathname+'#invite='+result.token
     else toast(tr('Changes saved'))
   }catch(e:any){toast(e.message,true)}
 }

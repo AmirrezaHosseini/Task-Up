@@ -3,6 +3,22 @@ from django.db import models as m
 from django.db.models import Q
 
 
+class TelegramLink(m.Model):
+    user = m.OneToOneField(User, m.CASCADE)
+    chat_id = m.BigIntegerField(unique=True, null=True)
+    code_hash = m.CharField(max_length=64, unique=True, null=True)
+    expires = m.DateTimeField(null=True)
+    session_hash = m.CharField(max_length=128, blank=True)
+    alerts = m.BooleanField(default=False)
+    last_entry = m.BigIntegerField(default=0)
+
+
+class TelegramCursor(m.Model):
+    bot_id = m.BigIntegerField(primary_key=True)
+    offset = m.BigIntegerField(default=0)
+    updated = m.DateTimeField(auto_now=True)
+
+
 class Workspace(m.Model):
     name = m.CharField(max_length=80)
     owner = m.ForeignKey(User, m.PROTECT)

@@ -84,11 +84,15 @@ def entries(request, pid, pk):
             entry.text = text
             entry.edited = True
             entry.save()
-        for m in p.members.select_related("user").exclude(user=request.user):
-            if "@" + m.user.first_name in text:
-                Notice.objects.get_or_create(user=m.user, entry=entry)
-        bump(p)
+        record_comment(p, request.user, entry)
     return Response(list(task.entries.values("id", "user_id", "user__first_name", "comment", "text", "created", "edited")))
+
+
+def record_comment(project, user, entry):
+    for member in project.members.select_related("user").exclude(user=user):
+        if "@" + member.user.first_name in entry.text:
+            Notice.objects.get_or_create(user=member.user, entry=entry)
+    bump(project)
 
 
 @api_view(["POST"])
